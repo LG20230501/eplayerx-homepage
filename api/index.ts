@@ -1,4 +1,3 @@
-import { handle } from "hono/vercel";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import tmdbApp, { tmdbCacheMiddleware } from "../src/tmdb/index.js";
@@ -11,6 +10,11 @@ import homeApp from "../src/home/index.js";
 // Blocks/Crawler/Admin, whose .tsx imports Vercel's Node type-stripping
 // runtime cannot resolve (ERR_MODULE_NOT_FOUND). Those modules are not
 // needed for the EplayerX TMDB API proxy.
+//
+// Export the fetch-style handler (named `fetch`): Vercel's Node serverless
+// runtime ignores a default export that returns a Response, so the
+// hono/vercel `handle()` adapter hangs here. `app.fetch` reads
+// TMDB_API_TOKEN from process.env, which Vercel provides.
 const app = new Hono();
 
 const publicCors = cors({
@@ -35,4 +39,4 @@ app.route("/tvdb", tvdbApp);
 app.route("/ratings", ratingsApp);
 app.route("/home", homeApp);
 
-export default handle(app);
+export const fetch = (request: Request) => app.fetch(request);
